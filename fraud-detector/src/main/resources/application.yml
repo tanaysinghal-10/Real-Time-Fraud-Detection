@@ -1,0 +1,75 @@
+# =============================================================================
+#  Fraud Detector — Application Configuration
+# =============================================================================
+
+server:
+  port: 8082
+
+spring:
+  application:
+    name: fraud-detector
+
+  # ── Kafka Consumer Configuration ──────────────────────────────────────────
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    consumer:
+      group-id: fraud-detection-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+
+      # Manual acknowledgment — we commit offsets only AFTER processing
+      enable-auto-commit: false
+
+      # Start from the beginning if no committed offset exists
+      auto-offset-reset: earliest
+
+      properties:
+        # Trust our Transaction class for deserialization
+        spring.json.trusted.packages: "com.sentinel.*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: "com.sentinel.detector.model.Transaction"
+
+    # Listener settings
+    listener:
+      # Manual ack mode — the consumer controls when offsets are committed
+      ack-mode: manual
+      # 3 concurrent consumers (matches our 3 partitions)
+      concurrency: 3
+
+    # Producer config (for publishing fraud alerts + DLT)
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+
+  # ── Redis Configuration ───────────────────────────────────────────────────
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      timeout: 2000ms
+
+# ── Custom Application Properties ───────────────────────────────────────────
+sentinel:
+  kafka:
+    topic:
+      transactions: pending-transactions
+      fraud-alerts: fraud-alerts
+
+  fraud:
+    # Maximum travel speed considered humanly possible (km/h)
+    # ~900 km/h covers commercial flights; anything faster = suspicious
+    max-travel-speed-kmh: 900
+
+    # Minimum time gap between transactions to evaluate (seconds)
+    # Ignore transactions less than 60s apart (could be same location)
+    min-time-gap-seconds: 60
+
+# ── Logging ─────────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.sentinel: DEBUG
+    org.apache.kafka: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %highlight(%-5level) %cyan(%logger{20}) — %msg%n"

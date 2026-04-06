@@ -1,0 +1,47 @@
+# =============================================================================
+#  Transaction Producer — Application Configuration
+# =============================================================================
+
+server:
+  port: 8081
+
+spring:
+  application:
+    name: transaction-producer
+
+  # ── Kafka Producer Configuration ──────────────────────────────────────────
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+      # Durability: wait for ALL replicas to acknowledge
+      acks: all
+
+      # Retry on transient failures
+      retries: 3
+
+      properties:
+        # Add type information in message headers for deserialization
+        spring.json.add.type.headers: true
+
+# ── Custom Application Properties ───────────────────────────────────────────
+sentinel:
+  kafka:
+    topic:
+      transactions: pending-transactions
+
+  # Scheduler: generate a mock transaction every 5 seconds
+  scheduler:
+    enabled: true
+    rate-ms: 5000
+
+# ── Logging ─────────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.sentinel: DEBUG
+    org.apache.kafka: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %highlight(%-5level) %cyan(%logger{20}) — %msg%n"

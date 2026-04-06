@@ -1,0 +1,40 @@
+# =============================================================================
+#  Notification Service — Application Configuration
+# =============================================================================
+
+server:
+  port: 8083
+
+spring:
+  application:
+    name: notification-service
+
+  # ── Kafka Consumer Configuration ──────────────────────────────────────────
+  kafka:
+    bootstrap-servers: localhost:9092
+
+    consumer:
+      group-id: notification-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+
+      auto-offset-reset: earliest
+
+      properties:
+        spring.json.trusted.packages: "com.sentinel.*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: "com.sentinel.notification.model.FraudAlert"
+
+# ── Custom Application Properties ───────────────────────────────────────────
+sentinel:
+  kafka:
+    topic:
+      fraud-alerts: fraud-alerts
+
+# ── Logging ─────────────────────────────────────────────────────────────────
+logging:
+  level:
+    com.sentinel: DEBUG
+    org.apache.kafka: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} [%thread] %highlight(%-5level) %cyan(%logger{20}) — %msg%n"
